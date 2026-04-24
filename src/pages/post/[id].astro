@@ -1,0 +1,422 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Editar Publicación">
+  <div class="editor-container">
+    <div class="editor-card card" id="post-card">
+      <div class="editor-header">
+        <a href="/" class="back-btn">
+          <span>←</span> Volver al panel
+        </a>
+        <div class="post-status">
+          <span class="state-badge" id="state-badge">Cargando...</span>
+        </div>
+      </div>
+
+      <form id="post-form" class="editor-form">
+        <div class="form-group">
+          <label class="label" for="title">Título</label>
+          <input type="text" id="title" class="input" placeholder="Título de tu publicación" />
+        </div>
+
+        <div class="form-group">
+          <label class="label" for="content">Contenido</label>
+          <textarea id="content" class="textarea" placeholder="¿Qué quieres compartir?"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="label">Plataformas</label>
+          <div class="platforms-grid" id="platforms-grid"></div>
+        </div>
+
+        <div class="info-section">
+          <div class="info-row">
+            <span class="info-label">Creado:</span>
+            <span class="info-value" id="created-at">-</span>
+          </div>
+          <div class="info-row" id="scheduled-row" style="display:none;">
+            <span class="info-label">Programado:</span>
+            <span class="info-value" id="scheduled-at">-</span>
+          </div>
+          <div class="info-row" id="published-row" style="display:none;">
+            <span class="info-label">Publicado:</span>
+            <span class="info-value" id="published-at">-</span>
+          </div>
+        </div>
+
+        <div class="actions-section">
+          <h3>Acciones</h3>
+          <div class="actions-grid" id="actions-grid"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const API_BASE = 'http://localhost:8081/api/posts';
+  const pathParts = window.location.pathname.split('/');
+  const postId = pathParts[pathParts.length - 1];
+
+  const stateColors: Record<string, string> = {
+    'DRAFT': '#6b7280',
+    'PENDING_PUBLISH': '#f59e0b',
+    'SCHEDULED': '#8b5cf6',
+    'PUBLISHING': '#3b82f6',
+    'PUBLISHED': '#10b981',
+    'FAILED': '#ef4444',
+    'ARCHIVED': '#9ca3af'
+  };
+
+  const stateLabels: Record<string, string> = {
+    'DRAFT': 'Borrador',
+    'PENDING_PUBLISH': 'Pendiente',
+    'SCHEDULED': 'Programado',
+    'PUBLISHING': 'Publicando',
+    'PUBLISHED': 'Publicado',
+    'FAILED': 'Fallido',
+    'ARCHIVED': 'Archivado'
+  };
+
+  let currentState = '';
+
+  async function loadPost() {
+    try {
+      const response = await fetch(`${API_BASE}/${postId}`);
+      if (!response.ok) throw new Error('Error al cargar');
+      const post = await response.json();
+      currentState = post.state;
+
+      document.getElementById('title').value = post.title || '';
+      document.getElementById('content').value = post.content || '';
+
+      const badge = document.getElementById('state-badge');
+      if (badge) {
+        badge.textContent = stateLabels[post.state] || post.state;
+        badge.style.backgroundColor = `${stateColors[post.state]}20`;
+        badge.style.color = stateColors[post.state];
+      }
+
+      const platformsGrid = document.getElementById('platforms-grid');
+      if (platformsGrid) {
+        platformsGrid.innerHTML = ['Instagram', 'Twitter', 'LinkedIn'].map(platform => {
+          const selected = post.platforms.includes(platform);
+          return `
+            <button type="button" class="platform-btn ${selected ? 'selected' : ''}" data-platform="${platform}">
+              <span class="platform-icon">${getPlatformIcon(platform)}</span>
+              <span class="platform-name">${platform}</span>
+            </button>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.platform-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const platform = (btn as HTMLElement).dataset.platform!;
+            const isSelected = btn.classList.contains('selected');
+            try {
+              if (isSelected) {
+                await fetch(`${API_BASE}/${postId}/platforms?platform=${encodeURIComponent(platform)}`, { method: 'DELETE' });
+                btn.classList.remove('selected');
+              } else {
+                await fetch(`${API_BASE}/${postId}/platforms?platform=${encodeURIComponent(platform)}`, { method: 'POST' });
+                btn.classList.add('selected');
+              }
+            } catch (e) {
+              (window as any).showToast?.('Error al actualizar plataforma', 'error');
+            }
+          });
+        });
+      }
+
+      const createdAt = document.getElementById('created-at');
+      if (createdAt) createdAt.textContent = formatDate(post.createdAt);
+
+      if (post.scheduledAt) {
+        const scheduledRow = document.getElementById('scheduled-row');
+        const scheduledAt = document.getElementById('scheduled-at');
+        if (scheduledRow) scheduledRow.style.display = 'flex';
+        if (scheduledAt) scheduledAt.textContent = formatDate(post.scheduledAt);
+      }
+
+      if (post.publishedAt) {
+        const publishedRow = document.getElementById('published-row');
+        const publishedAt = document.getElementById('published-at');
+        if (publishedRow) publishedRow.style.display = 'flex';
+        if (publishedAt) publishedAt.textContent = formatDate(post.publishedAt);
+      }
+
+      renderActions(post.availableActions || []);
+
+    } catch (error) {
+      (window as any).showToast?.('Error al cargar publicación', 'error');
+    }
+  }
+
+  function getPlatformIcon(platform: string): string {
+    const icons: Record<string, string> = {
+      'Instagram': '📸',
+      'Twitter': '🐦',
+      'LinkedIn': '💼'
+    };
+    return icons[platform] || '📱';
+  }
+
+  function formatDate(dateStr: string): string {
+    if (!dateStr) return '-';
+    return new Date(dateStr).toLocaleDateString('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function renderActions(actions: string[]) {
+    const grid = document.getElementById('actions-grid');
+    if (!grid) return;
+
+    const actionButtons: Record<string, { label: string; class: string; icon: string }> = {
+      'saveDraft': { label: 'Guardar', class: 'btn-secondary', icon: '💾' },
+      'publishNow': { label: 'Publicar Ahora', class: 'btn-success', icon: '🚀' },
+      'schedule': { label: 'Programar', class: 'btn-secondary', icon: '⏰' },
+      'reschedule': { label: 'Reprogramar', class: 'btn-secondary', icon: '📅' },
+      'cancelSchedule': { label: 'Cancelar Programación', class: 'btn-danger', icon: '❌' },
+      'archive': { label: 'Archivar', class: 'btn-secondary', icon: '📦' },
+      'restore': { label: 'Restaurar', class: 'btn-secondary', icon: '♻️' },
+      'retry': { label: 'Reintentar', class: 'btn-success', icon: '🔄' },
+      'deletePost': { label: 'Eliminar', class: 'btn-danger', icon: '🗑️' },
+      'cancelPost': { label: 'Cancelar', class: 'btn-danger', icon: '❌' }
+    };
+
+    grid.innerHTML = actions.map(action => {
+      const config = actionButtons[action] || { label: action, class: 'btn-secondary', icon: '⚡' };
+      return `<button type="button" class="btn ${config.class} action-btn" data-action="${action}">${config.icon} ${config.label}</button>`;
+    }).join('');
+
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const action = (btn as HTMLElement).dataset.action!;
+        await executeAction(action);
+      });
+    });
+  }
+
+  async function executeAction(action: string) {
+    try {
+      switch (action) {
+        case 'saveDraft':
+          await fetch(`${API_BASE}/${postId}/draft`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: (document.getElementById('title') as HTMLInputElement).value,
+              content: (document.getElementById('content') as HTMLTextAreaElement).value
+            })
+          });
+          (window as any).showToast?.('Cambios guardados', 'success');
+          break;
+
+        case 'publishNow':
+          if (!confirm('¿Publicar en todas las plataformas?')) return;
+          await fetch(`${API_BASE}/${postId}/publish`, { method: 'POST' });
+          (window as any).showToast?.('Publicación iniciada', 'success');
+          await loadPost();
+          break;
+
+        case 'schedule':
+          const date = prompt('Fecha (YYYY-MM-DD HH:MM):', new Date().toISOString().slice(0, 16).replace('T', ' '));
+          if (date) {
+            await fetch(`${API_BASE}/${postId}/schedule?scheduledAt=${encodeURIComponent(date)}`, { method: 'POST' });
+            (window as any).showToast?.('Programación guardada', 'success');
+            await loadPost();
+          }
+          break;
+
+        case 'reschedule':
+          const newDate = prompt('Nueva fecha (YYYY-MM-DD HH:MM):');
+          if (newDate) {
+            await fetch(`${API_BASE}/${postId}/reschedule?scheduledAt=${encodeURIComponent(newDate)}`, { method: 'PUT' });
+            (window as any).showToast?.('Reprogramado', 'success');
+            await loadPost();
+          }
+          break;
+
+        case 'cancelSchedule':
+          await fetch(`${API_BASE}/${postId}/schedule`, { method: 'DELETE' });
+          (window as any).showToast?.('Programación cancelada', 'success');
+          await loadPost();
+          break;
+
+        case 'archive':
+          await fetch(`${API_BASE}/${postId}/archive`, { method: 'POST' });
+          (window as any).showToast?.('Archivado', 'success');
+          await loadPost();
+          break;
+
+        case 'restore':
+          await fetch(`${API_BASE}/${postId}/restore`, { method: 'POST' });
+          (window as any).showToast?.('Restaurado', 'success');
+          await loadPost();
+          break;
+
+        case 'retry':
+          await fetch(`${API_BASE}/${postId}/retry`, { method: 'POST' });
+          (window as any).showToast?.('Reintentando publicación', 'success');
+          await loadPost();
+          break;
+
+        case 'deletePost':
+          if (!confirm('¿Eliminar esta publicación?')) return;
+          await fetch(`${API_BASE}/${postId}`, { method: 'DELETE' });
+          (window as any).showToast?.('Eliminado', 'success');
+          window.location.href = '/';
+          break;
+
+        case 'cancelPost':
+          if (!confirm('¿Cancelar esta publicación?')) return;
+          await fetch(`${API_BASE}/${postId}/schedule`, { method: 'DELETE' });
+          (window as any).showToast?.('Cancelado', 'success');
+          await loadPost();
+          break;
+      }
+    } catch (error) {
+      (window as any).showToast?.('Error: ' + error, 'error');
+    }
+  }
+
+  document.getElementById('post-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await executeAction('saveDraft');
+  });
+
+  loadPost();
+</script>
+
+<style>
+  .editor-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .editor-card {
+    padding: 2rem;
+  }
+
+  .editor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6b7280;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+
+  .back-btn:hover {
+    color: #667eea;
+  }
+
+  .state-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .platforms-grid {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .platform-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background: #f9fafb;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 100px;
+  }
+
+  .platform-btn:hover {
+    border-color: #d1d5db;
+  }
+
+  .platform-btn.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #667eea10, #764ba210);
+  }
+
+  .platform-icon {
+    font-size: 1.5rem;
+  }
+
+  .platform-name {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .info-section {
+    background: #f9fafb;
+    padding: 1rem 1.5rem;
+    border-radius: 0.75rem;
+    margin: 1.5rem 0;
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+  }
+
+  .info-label {
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+
+  .info-value {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #1f2937;
+  }
+
+  .actions-section {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .actions-section h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 1rem;
+  }
+
+  .actions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .action-btn {
+    min-width: 140px;
+  }
+</style>

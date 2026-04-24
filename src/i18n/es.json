@@ -1,0 +1,78 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "publish": "Publicar",
+    "schedule": "Programar",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "retry": "Reintentar",
+    "loading": "Cargando...",
+    "error": "Error",
+    "success": "Éxito",
+    "confirm": "Confirmar",
+    "back": "Volver"
+  },
+  "nav": {
+    "dashboard": "Panel",
+    "newPost": "Nueva Publicación",
+    "posts": "Publicaciones",
+    "settings": "Configuración"
+  },
+  "post": {
+    "title": "Título",
+    "content": "Contenido",
+    "platforms": "Plataformas",
+    "selectPlatforms": "Seleccionar plataformas",
+    "state": "Estado",
+    "scheduledAt": "Programado para",
+    "publishedAt": "Publicado el",
+    "createdAt": "Creado el",
+    "updatedAt": "Actualizado el",
+    "availableActions": "Acciones disponibles",
+    "noContent": "Sin contenido",
+    "noPlatforms": "Sin plataformas seleccionadas",
+    "addPlatform": "Agregar plataforma",
+    "removePlatform": "Quitar plataforma",
+    "moveToPending": "Guardar y continuar",
+    "publishNow": "Publicar ahora",
+    "reschedule": "Reprogramar",
+    "cancelSchedule": "Cancelar programación"
+  },
+  "platforms": {
+    "Instagram": "Instagram",
+    "Twitter": "Twitter/X",
+    "LinkedIn": "LinkedIn"
+  },
+  "states": {
+    "DRAFT": "Borrador",
+    "PENDING_PUBLISH": "Pendiente",
+    "SCHEDULED": "Programado",
+    "PUBLISHING": "Publicando",
+    "PUBLISHED": "Publicado",
+    "FAILED": "Fallido",
+    "ARCHIVED": "Archivado"
+  },
+  "errors": {
+    "loadPosts": "Error al cargar las publicaciones",
+    "createPost": "Error al crear la publicación",
+    "savePost": "Error al guardar la publicación",
+    "publishPost": "Error al publicar",
+    "addPlatform": "Error al agregar plataforma",
+    "generic": "Ha ocurrido un error"
+  },
+  "messages": {
+    "postCreated": "Publicación creada",
+    "postSaved": "Publicación guardada",
+    "postPublished": "Publicación enviada",
+    "platformAdded": "Plataforma agregada",
+    "platformRemoved": "Plataforma eliminada",
+    "postScheduled": "Publicación programmada",
+    "scheduleCancelled": "Programación cancelada",
+    "postArchived": "Publicación archivada",
+    "postRestored": "Publicación restaurada",
+    "postDeleted": "Publicación eliminada"
+  }
+}

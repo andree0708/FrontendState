@@ -1,0 +1,99 @@
+---
+interface Props {
+  selectedPlatforms: string[];
+}
+
+interface Emits {
+  add: [platform: string];
+  remove: [platform: string];
+}
+
+const { selectedPlatforms } = Astro.props;
+---
+
+<div class="platform-selector">
+  <label class="selector-label">Plataformas</label>
+  <div class="platforms-grid">
+    {['Instagram', 'Twitter', 'LinkedIn'].map(platform => {
+      const isSelected = selectedPlatforms.includes(platform);
+      const platformKey = platform === 'Twitter' ? 'Twitter/X' : platform;
+      return (
+        <button
+          type="button"
+          class:list={['platform-btn', { selected: isSelected }]}
+          data-platform={platform}
+        >
+          <span class="platform-icon">
+            {platform === 'Instagram' && (
+              <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.012-3.584.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.979-1.281-.059-1.69-.073-4.949-.073z"/>
+              </svg>
+            )}
+            {platform === 'Twitter' && (
+              <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+              </svg>
+            )}
+            {platform === 'LinkedIn' && (
+              <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                <path d="M20.447 20.452h-3.644v-5.569c0-1.659-.973-2.774-2.541-2.774-1.42 0-2.318.959-2.318 2.395v5.948h-3.64V5.959h3.528v1.766h.049c.476-.901 1.635-1.852 3.37-1.852 3.139 0 3.592 1.932 3.592 4.616v5.711z"/>
+              </svg>
+            )}
+          </span>
+          <span class="platform-name">{platformKey}</span>
+        </button>
+      );
+    })}
+  </div>
+</div>
+
+<style>
+  .platform-selector {
+    margin-bottom: 1.5rem;
+  }
+  .selector-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.75rem;
+  }
+  .platforms-grid {
+    display: flex;
+    gap: 0.75rem;
+  }
+  .platform-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background: #ffffff;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 100px;
+  }
+  .platform-btn:hover {
+    border-color: #d1d5db;
+  }
+  .platform-btn.selected {
+    border-color: #3b82f6;
+    background: #eff6ff;
+  }
+  .platform-icon {
+    color: #6b7280;
+  }
+  .platform-btn.selected .platform-icon {
+    color: #3b82f6;
+  }
+  .platform-name {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #4b5563;
+  }
+  .platform-btn.selected .platform-name {
+    color: #3b82f6;
+  }
+</style>

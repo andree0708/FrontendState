@@ -1,0 +1,208 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Nueva Publicación">
+  <div class="editor-container">
+    <div class="editor-card card">
+      <div class="editor-header">
+        <a href="/" class="back-btn">
+          <span>←</span> Volver
+        </a>
+        <h1>Nueva Publicación</h1>
+      </div>
+
+      <form id="post-form" class="editor-form">
+        <div class="form-group">
+          <label class="label" for="title">Título</label>
+          <input type="text" id="title" class="input" placeholder="Título de tu publicación" />
+        </div>
+
+        <div class="form-group">
+          <label class="label" for="content">Contenido</label>
+          <textarea id="content" class="textarea" placeholder="¿Qué quieres compartir?"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="label">Plataformas</label>
+          <div class="platforms-grid">
+            <button type="button" class="platform-btn" data-platform="Instagram">
+              <span class="platform-icon">📸</span>
+              <span class="platform-name">Instagram</span>
+            </button>
+            <button type="button" class="platform-btn" data-platform="Twitter">
+              <span class="platform-icon">🐦</span>
+              <span class="platform-name">Twitter/X</span>
+            </button>
+            <button type="button" class="platform-btn" data-platform="LinkedIn">
+              <span class="platform-icon">💼</span>
+              <span class="platform-name">LinkedIn</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <a href="/" class="btn btn-secondary">Cancelar</a>
+          <button type="submit" class="btn btn-primary" id="save-btn">
+            <span>💾</span> Guardar y Continuar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const API_BASE = 'http://localhost:8081/api/posts';
+  const form = document.getElementById('post-form') as HTMLFormElement;
+  const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
+  let postId = '';
+  let selectedPlatforms: string[] = [];
+
+  document.querySelectorAll('.platform-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const platform = (btn as HTMLElement).dataset.platform!;
+      if (selectedPlatforms.includes(platform)) {
+        selectedPlatforms = selectedPlatforms.filter(p => p !== platform);
+        btn.classList.remove('selected');
+      } else {
+        selectedPlatforms.push(platform);
+        btn.classList.add('selected');
+      }
+    });
+  });
+
+  async function createPost() {
+    try {
+      const response = await fetch(API_BASE, { method: 'POST' });
+      if (!response.ok) throw new Error('Error al crear');
+      const post = await response.json();
+      return post.id;
+    } catch (e) {
+      (window as any).showToast?.('Error de conexión. ¿Está el backend en puerto 8081?', 'error');
+      throw e;
+    }
+  }
+
+  async function savePost() {
+    if (!postId) {
+      postId = await createPost();
+    }
+
+    const content = (document.getElementById('content') as HTMLTextAreaElement).value;
+    const title = (document.getElementById('title') as HTMLInputElement).value;
+
+    await fetch(`${API_BASE}/${postId}/draft`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, content })
+    });
+
+    for (const platform of selectedPlatforms) {
+      await fetch(`${API_BASE}/${postId}/platforms?platform=${encodeURIComponent(platform)}`, {
+        method: 'POST'
+      });
+    }
+
+    (window as any).showToast?.('Publicación creada', 'success');
+    window.location.href = `/post/${postId}`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span>⏳</span> Guardando...';
+    try {
+      await savePost();
+    } catch (e) {
+      (window as any).showToast?.('Error al guardar', 'error');
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = '<span>💾</span> Guardar y Continuar';
+    }
+  });
+</script>
+
+<style>
+  .editor-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .editor-card {
+    padding: 2rem;
+  }
+
+  .editor-header {
+    margin-bottom: 2rem;
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #6b7280;
+    text-decoration: none;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+    transition: color 0.2s;
+  }
+
+  .back-btn:hover {
+    color: #667eea;
+  }
+
+  .editor-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .platforms-grid {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .platform-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.25rem 1.5rem;
+    background: #f9fafb;
+    border: 2px solid #e5e7eb;
+    border-radius: 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 120px;
+  }
+
+  .platform-btn:hover {
+    border-color: #d1d5db;
+    background: white;
+  }
+
+  .platform-btn.selected {
+    border-color: #667eea;
+    background: linear-gradient(135deg, #667eea10, #764ba210);
+  }
+
+  .platform-icon {
+    font-size: 1.5rem;
+  }
+
+  .platform-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+  }
+</style>

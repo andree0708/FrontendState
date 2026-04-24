@@ -1,0 +1,29 @@
+---
+import { STATE_LABELS, STATE_COLORS } from '../types';
+import type { StateType } from '../types';
+
+interface Props {
+  state: string;
+}
+
+const { state } = Astro.props;
+const stateType = state as StateType;
+const label = STATE_LABELS[stateType] || state;
+const color = STATE_COLORS[stateType] || '#6b7280';
+---
+
+<span class="state-badge" style={`background-color: ${color}20; color: ${color};`}>
+  {label}
+</span>
+
+<style>
+  .state-badge {
+    display: inline-flex;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+</style>
