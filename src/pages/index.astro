@@ -65,7 +65,7 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
-  const API_BASE = 'http://localhost:8082/api/posts';
+  const API_BASE = 'http://localhost:8081/api/posts';
 
   const stateColors: Record<string, string> = {
     'DRAFT': '#6b7280',
@@ -116,7 +116,7 @@ import Layout from '../layouts/Layout.astro';
 
       if (postsContainer) {
         postsContainer.innerHTML = posts.map((post: any) => `
-          <a href="/post/${post.id}" class="post-card">
+          <a href="/post/edit?id=${encodeURIComponent(post.id)}" class="post-card">
             <div class="post-header">
               <span class="state-badge" style="background-color: ${stateColors[post.state]}20; color: ${stateColors[post.state]};">
                 ${stateLabels[post.state] || post.state}

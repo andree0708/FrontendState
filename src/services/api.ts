@@ -1,6 +1,6 @@
 import type { Post } from '../types';
 
-const API_BASE = 'http://localhost:8082/api/posts';
+const API_BASE = 'http://localhost:8081/api/posts';
 
 export class ApiService {
   private static async request<T>(url: string, options?: RequestInit): Promise<T> {

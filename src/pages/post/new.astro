@@ -53,7 +53,7 @@ import Layout from '../../layouts/Layout.astro';
 </Layout>
 
 <script>
-  const API_BASE = 'http://localhost:8082/api/posts';
+  const API_BASE = 'http://localhost:8081/api/posts';
   const form = document.getElementById('post-form') as HTMLFormElement;
   const saveBtn = document.getElementById('save-btn') as HTMLButtonElement;
   let postId = '';
@@ -105,7 +105,7 @@ import Layout from '../../layouts/Layout.astro';
     }
 
     (window as any).showToast?.('Publicación creada', 'success');
-    window.location.href = `/post/${postId}`;
+    window.location.href = `/post/edit?id=${encodeURIComponent(postId)}`;
   }
 
   form.addEventListener('submit', async (e) => {
